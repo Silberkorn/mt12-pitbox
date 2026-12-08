@@ -7,6 +7,7 @@
 -- to save Lua memory:
 --   setup1.lua  New car: name, receiver ID, free slot, copy template.yml
 --   elrs.lua    Steps 1-2: ELRS settings, receiver link / ID
+--   multi.lua   Steps 1-2 for a 4in1 module: protocol, binding
 --   setup2.lua  Steps 3-8: steering, throttle, failsafe, drive aids profile
 --
 -- GV9 ("Set") of a race car model holds the next setup step (1..8),
@@ -15,6 +16,7 @@
 
 local DIR = "/SCRIPTS/RACE/"
 local SETUP_GV = 8
+local TYPE_MULTI = 6   -- model.getModule().Type of a Multi (4in1) module
 
 local part = nil      -- loaded part { init, run }
 local menu = nil      -- start menu entries
@@ -45,7 +47,12 @@ end
 -- Load the part for the current step of this model
 local function loadStep()
   local s = step()
-  if s >= 1 and s <= 2 then load("elrs") else load("setup2") end
+  if s >= 1 and s <= 2 then
+    local m = model.getModule and model.getModule(0)
+    load((m and m.Type == TYPE_MULTI) and "multi" or "elrs")
+  else
+    load("setup2")
+  end
 end
 
 local function init()

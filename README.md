@@ -178,13 +178,19 @@ Gets a new car ready without any EdgeTX menu. Wheels up for phase 2!
 **Phase 1, New car** (no car needed):
 
 1. Suggests the name *CAR 01*, *CAR 02* … (editable, up to 10 characters) and the smallest receiver ID not used by another model.
-2. Copies `SCRIPTS/RACE/template.yml` to the first free model slot.
-3. **Restart the radio** (black-and-white radios read the model list only at startup), select the new car and start Race Setup again.
+2. **RF module:** *ELRS* or *4in1*, preselected from the model that is loaded (ENTER on the field switches it).
+3. Copies `SCRIPTS/RACE/template.yml` to the first free model slot (for *4in1* with a Multi module instead of ELRS).
+4. **Restart the radio** (black-and-white radios read the model list only at startup), select the new car and start Race Setup again.
 
 **Phase 2, set up the car** (8 steps, starts by itself in a new car):
 
 1. **ELRS settings:** choose the region, the wizard sets Packet Rate 500Hz, Switch Mode Wide, Telem Ratio 1:32, Max Power 100 mW (EU) or 250 mW (FCC) with dynamic power. The ELRS module stores them for this receiver ID.
 2. **Receiver:** shows *LINK OK*, *NO LINK* or *WRONG RECEIVER ID*. With Model Match on, a receiver only connects to its own ID: leave the wizard, **SYS → Tools → ExpressLRS → Model Match** Off, wait for the link, On, then start Race Setup again. It continues at this step. (No binding needed when receivers use a binding phrase.)
+
+With a **4in1 module** steps 1 and 2 are different:
+
+1. **4in1 protocol:** FrSky X2 D16, FrSky X D16, FrSky X EU LBT, FrSky D8, Futaba SFHSS, Radiolink (surface), Corona V1 or Hitec Optima (the MT12 4in1 is a CC2500 module).
+2. **Bind receiver:** put the receiver into bind mode, leave the wizard, **MDL → Setup → Internal RF → Bind**, then start Race Setup again. It shows *LINK OK* or *NO LINK* and continues at this step.
 3. **Steering direction:** Yes/No, *No* reverses CH1.
 4. **Steering center:** rotary moves the CH1 center.
 5. **Steering end points:** hold the wheel to one side and turn the rotary until the wheels just reach the stop, then the other side.
