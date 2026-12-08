@@ -1,6 +1,6 @@
 # MT12 PitBox
 
-Setup wizard, dashboard, drive aids, steering and feel page for 2-channel electric RC race cars on the **RadioMaster MT12** (EdgeTX 2.12, ExpressLRS). Everything you need at the track, without the EdgeTX menus.
+Setup wizard, dashboard, drive aids, steering and feel page for 2-channel electric RC race cars on the **RadioMaster MT12** (EdgeTX 2.12, ExpressLRS or 4in1 module). Everything you need at the track, without the EdgeTX menus.
 
 Includes a ready-made base model for the car, set up by the **Race Setup** wizard in a few steps.
 
@@ -21,12 +21,12 @@ PitBox keeps EdgeTX and puts a simple layer on top, made for the track.
 ### What you get
 
 - **A new car in minutes:** the Race Setup wizard creates the model, picks a free receiver ID and guides you through steering, throttle and failsafe. No EdgeTX menus, no renaming of model files.
-- **ELRS set up for racing:** 500 Hz, Wide switch mode, telemetry 1:32, 100 mW (EU) or 250 mW (FCC) with dynamic power, set by the wizard.
+- **ELRS or 4in1:** works with both MT12 versions. ELRS is set up for racing by the wizard: 500 Hz, Wide switch mode, telemetry 1:32, 100 mW (EU) or 250 mW (FCC) with dynamic power. With the 4in1 module the wizard sets the protocol (FrSky, Futaba SFHSS, Radiolink, Corona, Hitec) and shows how to bind.
 - **Adjust everything at the track:** steering and brake rate and the steering feel on the trims, drive aids on their own page (steer cut also on T5), steering end points, center and expo on the steering page, run time on the dashboard. All with the rotary, no menus.
 - **Drive aids without a mixer script:** soft launch, steer cut, corner brake and steer limit are plain EdgeTX mixes. If a script stops, steering and throttle keep working.
 - **Feel:** smoother steering and gas response in 15 levels, similar in idea to the *Feeling* setting of Futaba race radios. The only mixer script in PitBox, and built so it can fail safely: it only adds a correction, and if it stops or hangs, EdgeTX or a watchdog switches the correction off and the car drives on without it.
 - **A dashboard made for racing:** steering and throttle output, rates, expo, TX power, arming state and a run timer that counts down and announces the last minutes.
-- **Safe by default:** throttle cut and ELRS arming on SD, LED shows the state.
+- **Safe by default:** throttle cut on SD (with ELRS also ELRS arming), LED shows the state.
 - **Open and readable:** MIT license, plain Lua and YAML, comments in every file. Drive aid profiles and settings are tables at the top of the scripts, easy to change.
 - **Stock EdgeTX 2.12:** no custom firmware, nothing to flash. Copy the `SCRIPTS` folder to the SD card and start Race Setup. So far tested only with **EdgeTX 2.12.6** on the MT12.
 
@@ -53,7 +53,7 @@ PitBox keeps EdgeTX and puts a simple layer on top, made for the track.
   - GV2 *Thr*: forward throttle (100 %, no trim: T3 sets the steering feel, change it in the GVAR menu if needed)
   - GV3 *Brk*: brake/reverse (50 %, T4)
 - **Steering expo on SA:** three lines in input *ST* with 0 % (SA up), 10 % (SA middle) and 20 % (SA down). The switch warning expects SA up at startup.
-- **Safety:** SD toggles throttle cut (CH2 forced to neutral). The LED shows green when safe and red when armed. ELRS arming is on SD position 2.
+- **Safety:** SD toggles throttle cut (CH2 forced to neutral). The LED shows green when safe and red when armed. With ELRS, ELRS arming is on SD position 2 as well (a 4in1 module has no arming, there throttle cut alone keeps the car safe).
 - **Session:** SB starts and stops the run timer (RUN), the total timer (GES), telemetry logging and the start/stop voice calls.
   - The run timer counts down from 5:00 by default. The remaining time is announced at 3, 2 and 1 minute (by the dashboard script), the last seconds are counted down by voice. Change the run time on the dashboard (see below).
   - Logging writes a CSV to `/LOGS` on the SD card every 0.2 s while the session is running.
@@ -66,7 +66,7 @@ PitBox keeps EdgeTX and puts a simple layer on top, made for the track.
 
 ## Dashboard script (`SCRIPTS/TELEMETRY/dash.lua`)
 
-Shows the model name (a blinking *SETUP>TOOLS* instead while Race Setup is not finished, see below), TX battery voltage (blinks below the radio's battery warning), clock, steering/throttle monitor, four tiles with a fill bar: steering rate (GV1), steering feel level (GV8, 0-15, see *Feel*), brake rate (GV3) and the steering expo of the active line of input *ST* (a rate of 0 blinks; forward throttle GV2 is not shown), TX power (ELRS `TPWR` sensor), arming state (`ARM` inverted, `DISARM` while throttle cut is active) and the session timer with a play triangle while it runs and a pause sign while it is stopped. Settings (GVARs, channels, expo input, timer, cut switch) are at the top of the script.
+Shows the model name (a blinking *SETUP>TOOLS* instead while Race Setup is not finished, see below), TX battery voltage (blinks below the radio's battery warning), clock, steering/throttle monitor, four tiles with a fill bar: steering rate (GV1), steering feel level (GV8, 0-15, see *Feel*), brake rate (GV3) and the steering expo of the active line of input *ST* (a rate of 0 blinks; forward throttle GV2 is not shown), TX power (ELRS `TPWR` sensor; *TX --* with a 4in1 module, which does not report it), arming state (`ARM` inverted, `DISARM` while throttle cut is active) and the session timer with a play triangle while it runs and a pause sign while it is stopped. Settings (GVARs, channels, expo input, timer, cut switch) are at the top of the script.
 
 **Run time:** while the run timer is stopped, press **ENTER** on the dashboard. The time blinks next to *RUN*; the rotary changes it in steps of 15 s (0:30 to 60:00), **ENTER** sets it and resets the timer to the full time, **EXIT** cancels. ENTER followed by ENTER simply resets the timer.
 

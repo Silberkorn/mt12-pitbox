@@ -327,8 +327,11 @@ local function drawFooter(cut)
   if getRSSI() > 0 then
     -- The TPWR sensor only exists once telemetry has been discovered
     if not tpwrId then tpwrId = resolve("TPWR") end
-    local pwr = tpwrId and (getValue(tpwrId) or 0) or 0
-    if pwr >= 1000 then
+    -- A 4in1 (Multi) module has no TPWR sensor: keep "TX --"
+    local pwr = tpwrId and (getValue(tpwrId) or 0)
+    if not pwr then
+      -- no sensor
+    elseif pwr >= 1000 then
       txt = string.format("TX %.1fW", pwr / 1000)
     else
       txt = string.format("TX %dmW", math.floor(pwr))

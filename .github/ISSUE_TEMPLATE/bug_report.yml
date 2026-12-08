@@ -32,8 +32,8 @@ body:
   - type: input
     id: elrs
     attributes:
-      label: ELRS version (TX module and receiver)
-      description: SYS > Tools > ExpressLRS shows the TX version
+      label: RF module (ELRS or 4in1) and version
+      description: "ELRS: SYS > Tools > ExpressLRS shows the TX version, plus the receiver version. 4in1: protocol (MDL > Setup > Internal RF), receiver model and the Multi firmware version (SYS > Version)"
   - type: textarea
     id: more
     attributes:
