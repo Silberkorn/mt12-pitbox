@@ -1,6 +1,6 @@
 # MT12 PitBox
 
-Setup wizard, dashboard, drive aids and steering page for 2-channel electric RC race cars on the **RadioMaster MT12** (EdgeTX 2.12, ExpressLRS). Everything you need at the track, without the EdgeTX menus.
+Setup wizard, dashboard, drive aids, steering and feel page for 2-channel electric RC race cars on the **RadioMaster MT12** (EdgeTX 2.12, ExpressLRS). Everything you need at the track, without the EdgeTX menus.
 
 Includes a ready-made base model for the car, set up by the **Race Setup** wizard in a few steps.
 
@@ -22,8 +22,9 @@ PitBox keeps EdgeTX and puts a simple layer on top, made for the track.
 
 - **A new car in minutes:** the Race Setup wizard creates the model, picks a free receiver ID and guides you through steering, throttle and failsafe. No EdgeTX menus, no renaming of model files.
 - **ELRS set up for racing:** 500 Hz, Wide switch mode, telemetry 1:32, 100 mW (EU) or 250 mW (FCC) with dynamic power, set by the wizard.
-- **Adjust everything at the track:** rates on the trims, drive aids on their own page (steer cut also on T5), steering end points, center and expo on the steering page, run time on the dashboard. All with the rotary, no menus.
-- **Drive aids without a mixer script:** soft launch, steer cut, corner brake and steer limit are plain EdgeTX mixes. The car is never driven by Lua: if a script stops, steering and throttle keep working.
+- **Adjust everything at the track:** steering and brake rate and the steering feel on the trims, drive aids on their own page (steer cut also on T5), steering end points, center and expo on the steering page, run time on the dashboard. All with the rotary, no menus.
+- **Drive aids without a mixer script:** soft launch, steer cut, corner brake and steer limit are plain EdgeTX mixes. If a script stops, steering and throttle keep working.
+- **Feel:** smoother steering and gas response in 15 levels, similar in idea to the *Feeling* setting of Futaba race radios. The only mixer script in PitBox, and built so it can fail safely: it only adds a correction, and if it stops or hangs, EdgeTX or a watchdog switches the correction off and the car drives on without it.
 - **A dashboard made for racing:** steering and throttle output, rates, expo, TX power, arming state and a run timer that counts down and announces the last minutes.
 - **Safe by default:** throttle cut and ELRS arming on SD, LED shows the state.
 - **Open and readable:** MIT license, plain Lua and YAML, comments in every file. Drive aid profiles and settings are tables at the top of the scripts, easy to change.
@@ -36,20 +37,20 @@ PitBox keeps EdgeTX and puts a simple layer on top, made for the track.
 |#RACECAR###########7.7V##14:32##|  model name, TX battery, clock (inverted bar)
 |ST [#####|        ]       -38%  |  steering output (CH1)
 |TH [     |####    ]       +25%  |  throttle/brake output (CH2)
-|[STR ] [THR ] [BRK ] [EXP ]     |  rate tiles (GV1-GV3) + steering expo
-| 100    100     50     10       |
-| ====   ====   ==     =         |  fill bar 0-100 %
+|[STR ] [FEEL] [BRK ] [EXP ]     |  steering rate, steering feel, brake rate, expo
+| 100     5      50     10       |
+| ====   ==     ==     =         |  fill bar (feel: 0-15)
 |TX 250mW    [ARM]      > 03:21  |  TX power, arming state, run timer
 +--------------------------------+
 ```
 
 ## Model template (`MODELS/racecar.yml`)
 
-- **Channels:** CH1 steering, CH2 throttle/brake. CH9–CH13 are internal helper channels for the drive aids (see below); the receiver only needs CH1 and CH2.
+- **Channels:** CH1 steering, CH2 throttle/brake. CH9–CH13 are internal helper channels for the drive aids (see below), CH14 is the steering input for the feel filter; the receiver only needs CH1 and CH2.
 - **Inputs:** *GAS* (trigger forward, rate GV2), *ST* (steering, rate GV1, expo on SA), *BRK* (trigger back, rate GV3).
 - **Rates via global variables, adjustable on the trims:**
   - GV1 *Str*: steering dual rate (100 %, T2)
-  - GV2 *Thr*: forward throttle (100 %, T3)
+  - GV2 *Thr*: forward throttle (100 %, no trim: T3 sets the steering feel, change it in the GVAR menu if needed)
   - GV3 *Brk*: brake/reverse (50 %, T4)
 - **Steering expo on SA:** three lines in input *ST* with 0 % (SA up), 10 % (SA middle) and 20 % (SA down). The switch warning expects SA up at startup.
 - **Safety:** SD toggles throttle cut (CH2 forced to neutral). The LED shows green when safe and red when armed. ELRS arming is on SD position 2.
@@ -58,13 +59,14 @@ PitBox keeps EdgeTX and puts a simple layer on top, made for the track.
   - Logging writes a CSV to `/LOGS` on the SD card every 0.2 s while the session is running.
   - It is independent of arming: it also logs while throttle cut is active, and it does not log when the car is armed without a running session.
 - **Extras:** P2 sets the volume, SC takes a screenshot.
-- **Display:** telemetry page 1 is the `dash` script, page 2 (PAGE>) the `aids` script, page 3 the `steer` script.
+- **Display:** telemetry page 1 is the `dash` script, page 2 (PAGE>) the `aids` script, page 3 the `steer` script, page 4 the `feelpg` script.
+- **Custom script:** slot 1 runs the mixer script `feel` (see *Feel* below), with logical switches L7–L9 as its watchdog and GV8 *Fel* for its levels.
 - **Clean start:** timers are reset, no endpoints or trims are stored, receiver ID 5.
 - **Setup flag:** GV9 *Set* is used by the Race Setup wizard (next setup step, 0 = done).
 
 ## Dashboard script (`SCRIPTS/TELEMETRY/dash.lua`)
 
-Shows the model name, TX battery voltage (blinks below the radio's battery warning), clock, steering/throttle monitor, the three rate GVARs as tiles with a fill bar (a value of 0 blinks), the steering expo of the active line of input *ST* as a fourth tile, TX power (ELRS `TPWR` sensor), arming state (`ARM` inverted, `DISARM` while throttle cut is active) and the session timer with a play triangle while it runs and a pause sign while it is stopped. Settings (GVARs, channels, expo input, timer, cut switch) are at the top of the script.
+Shows the model name (a blinking *SETUP>TOOLS* instead while Race Setup is not finished, see below), TX battery voltage (blinks below the radio's battery warning), clock, steering/throttle monitor, four tiles with a fill bar: steering rate (GV1), steering feel level (GV8, 0-15, see *Feel*), brake rate (GV3) and the steering expo of the active line of input *ST* (a rate of 0 blinks; forward throttle GV2 is not shown), TX power (ELRS `TPWR` sensor), arming state (`ARM` inverted, `DISARM` while throttle cut is active) and the session timer with a play triangle while it runs and a pause sign while it is stopped. Settings (GVARs, channels, expo input, timer, cut switch) are at the top of the script.
 
 **Run time:** while the run timer is stopped, press **ENTER** on the dashboard. The time blinks next to *RUN*; the rotary changes it in steps of 15 s (0:30 to 60:00), **ENTER** sets it and resets the timer to the full time, **EXIT** cancels. ENTER followed by ENTER simply resets the timer.
 
@@ -125,12 +127,43 @@ Third telemetry page: adjust the steering end points, center and the steering ex
 - End points and center are the normal CH1 limits (Model → Outputs). The expo values are the three lines of input *ST* (0–100 %, steps of 5). Both are stored in the model.
 - The bar and the percentage show the real CH1 output, after end points and center.
 
+## Feel (`SCRIPTS/MIXES/feel.lua` and `SCRIPTS/TELEMETRY/feelpg.lua`)
+
+Makes the car react more softly to fast wheel and trigger movements, similar in idea to the *Feeling* setting of Futaba race radios. Futaba does not publish how *Feeling* works, so this is not a copy, just the same goal: a calmer car without giving up steering or throttle travel.
+
+The mixer script is a first-order low-pass filter (PT1, like an RC element): every run the servo value moves a part of the way towards the wheel or trigger, quickly at first and then gently into the target. Level *n* is a time constant of *n* × 15 ms, so level 15 is 225 ms. **Both levels are OFF in the template.**
+
+- **Steering:** smoothed in both directions.
+- **Gas:** only smoothed while it rises. Lifting stays instant, and the brake is never smoothed.
+
+```
++--------------------------------+
+|#FEEL#####################14:32#|
+|[    STEER    ] [     GAS     ] |  feel level 0-15 (OFF = 0), fill bar
+|       5               3        |
+|Steering soft: 75 ms            |  time constant of the selected value
+|[=====|          ]  IN          |  live: real value (top) and
+|[===  |          ]  OUT         |  smoothed value (bottom)
+|Turn=select ENT=edit      T3=ST |  trim T3 = steering feel
++--------------------------------+
+```
+
+Fourth telemetry page (PAGE> from the steering page). The rotary selects STEER or GAS, **ENTER** starts and ends editing, the rotary changes the level, **EXIT** ends editing. The steering level is also on **trim T3** (one click = one level, the value pops up), so you can change it while driving. Start with steering 3–5 and gas 0–3 and change one value at a time.
+
+**How it is safe:** the script does not drive the car. It only returns the difference between the smoothed and the real value, and a mixer line adds it to CH1 or CH2.
+
+- If the script stops with an error, EdgeTX switches these mixer lines off.
+- If the script hangs (Lua out of memory, or a tool like Race Setup or ExpressLRS is running), its third output *Alv* stops toggling. After 0.3 s, logical switch L7 or L8 turns on, L9 turns off, and the mixer lines are off as well.
+- In both cases the car drives on unfiltered. Throttle cut on SD works as before, the filter can't change it.
+
+**In the model:** CH14 = steering input *ST* (the filter reads it), CH1 line *Feel* = script output *dSt*, CH2 line *Feel* = script output *dTh*, both switched by L9. GV8 *Fel*: the flight mode 0 value is the steering level (also on T3 by special function *Adjust GV8, Src, T3*), the flight mode 1 value the gas level. Flight mode 1 is never active, it only stores the second value; the model gives it its own GV8 value, because EdgeTX links it to flight mode 0 by default.
+
 ## Installation
 
 > **Tested with EdgeTX 2.12.6 only.** Other 2.12.x versions will probably work but have not been checked yet. If you try one, please [report it](#feedback-bugs-and-wishes).
 
 1. Connect the MT12 via USB in storage mode.
-2. Copy the folder `SCRIPTS` to the SD card (it merges with the existing `SCRIPTS` folder): `TELEMETRY/dash.lua`, `TELEMETRY/aids.lua`, `TELEMETRY/steer.lua`, `TOOLS/RaceSetup.lua` and the folder `RACE/`.
+2. Copy the folder `SCRIPTS` to the SD card (it merges with the existing `SCRIPTS` folder): `TELEMETRY/dash.lua`, `TELEMETRY/aids.lua`, `TELEMETRY/steer.lua`, `TELEMETRY/feelpg.lua`, `MIXES/feel.lua`, `TOOLS/RaceSetup.lua` and the folder `RACE/`.
 3. Eject the radio and unplug it.
 4. **SYS → Tools → Race Setup → New car** (see below).
 
@@ -168,7 +201,7 @@ Gets a new car ready without any EdgeTX menu. Wheels up for phase 2!
 
 The profiles are a table at the top of `SCRIPTS/RACE/setup2.lua`.
 
-EXIT leaves the wizard at any step; it continues there next time. As long as the setup is not finished, the dashboard shows a blinking *SETUP>TOOLS* instead of the model name. GV9 (*Set*) holds the next step (0 = done). In a finished car, **Race Setup → Set up this car** runs phase 2 again, e.g. after changing the servo.
+EXIT leaves the wizard at any step; it continues there next time. As long as the setup is not finished, the dashboard shows a blinking *SETUP>TOOLS* instead of the model name. GV9 (*Set*) holds the next step (0 = done). To clear the hint without the wizard, e.g. for a car you set up by hand, set GV9 to 0 under **MDL → Global Variables**. In a finished car, **Race Setup → Set up this car** runs phase 2 again, e.g. after changing the servo.
 
 ## Feedback, bugs and wishes
 

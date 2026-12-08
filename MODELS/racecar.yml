@@ -69,6 +69,26 @@ mixData:
    name: "ST"
  -
    destCh: 0
+   srcRaw: "lua(0,0)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "L9"
+   curve: 
+      type: 1
+      value: 0
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Feel"
+ -
+   destCh: 0
    srcRaw: "ch(12)"
    carryTrim: 0
    mixWarn: 0
@@ -127,6 +147,26 @@ mixData:
    speedUp: 0
    speedDown: 0
    name: "Brems"
+ -
+   destCh: 1
+   srcRaw: "lua(0,1)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "L9"
+   curve: 
+      type: 1
+      value: 0
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Feel"
  -
    destCh: 8
    srcRaw: "I0"
@@ -387,6 +427,26 @@ mixData:
    speedUp: 0
    speedDown: 0
    name: "-SLim"
+ -
+   destCh: 13
+   srcRaw: "I1"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   curve: 
+      type: 1
+      value: 0
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "StIn"
 expoData: 
  -
    mode: 2
@@ -507,6 +567,30 @@ logicalSw:
       lsState: 0
       delay: 0
       duration: 0
+   6:
+      func: FUNC_VPOS
+      def: "lua(0,2),0"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 3
+      duration: 0
+   7:
+      func: FUNC_VNEG
+      def: "lua(0,2),0"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 3
+      duration: 0
+   8:
+      func: FUNC_AND
+      def: "!L7,!L8"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
 customFn: 
    0:
       swtch: "L2"
@@ -543,7 +627,7 @@ customFn:
    8:
       swtch: "ON"
       func: ADJUST_GVAR
-      def: "1,Src,T3,1"
+      def: "7,Src,T3,1"
    9:
       swtch: "ON"
       func: ADJUST_GVAR
@@ -580,6 +664,14 @@ flightModeData:
          7:
             val: 0
          8:
+            val: 0
+   1:
+      name: ""
+      swtch: "NONE"
+      fadeIn: 0
+      fadeOut: 0
+      gvars: 
+         7:
             val: 0
 thrTraceSrc: TH
 switchWarning: 
@@ -635,6 +727,13 @@ gvars:
       popup: 1
       prec: 0
       unit: 0
+   7:
+      name: "Fel"
+      min: 1024
+      max: 1009
+      popup: 1
+      prec: 0
+      unit: 0
    8:
       name: "Set"
       min: 1024
@@ -670,6 +769,10 @@ trainerData:
    frameLength: 0
    delay: 0
    pulsePol: 0
+scriptsData: 
+   0:
+      file: "feel"
+      name: "Feel"
 inputNames: 
    0:
       val: "GAS"
@@ -961,6 +1064,11 @@ screens:
       u: 
          script: 
             file: "steer"
+   3:
+      type: SCRIPT
+      u: 
+         script: 
+            file: "feelpg"
 view: 0
 modelRegistrationID: ""
 usbJoystickExtMode: 0

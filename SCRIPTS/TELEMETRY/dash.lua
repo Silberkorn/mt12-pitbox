@@ -7,9 +7,9 @@
 --   | RACECAR              7.7V  14:32 |  Header: model name, TX battery, clock
 --   | ST [=====|      ]          +38%  |  Channel monitor CH1 (steering)
 --   | TH [     |====  ]          +25%  |  Channel monitor CH2 (throttle/brake)
---   | [STR] | [THR] | [BRK] | [EXP]    |  Tiles: 3 GVARs + steering expo, name in
---   |  100  |  100  |   50  |   10     |  a black band, large value (in %),
---   | ===== | ===== | ==    | =        |  fill bar below
+--   | [STR] | [FEEL]| [BRK] | [EXP]    |  Tiles: steering rate, steering feel,
+--   |  100  |   5   |   50  |   10     |  brake rate, steering expo; name in a
+--   | ===== | ==    | ==    | =        |  black band, large value, fill bar below
 --   EXP = expo of the currently active line of input "ST" (switched with SA)
 --   | TX 250mW   ARM         > 03:21 |  Footer: TX power, arming, session timer
 --   With throttle cut active (L1 on) the TH bar is replaced by
@@ -17,11 +17,14 @@
 --   triangle while it runs and a pause sign while it is stopped.
 --   +----------------------------------+
 
--- Settings: which GVARs (0 = GV1) and which channels are shown
+-- Settings: which GVARs (0 = GV1) and which channels are shown, in order.
+-- fm = fixed flight mode to read (default: the active one), max = value
+-- of a full fill bar (default 100), blink0 = false: 0 is a valid setting.
+-- FEEL = steering level of the Feel filter (GV8, flight mode 0, 0..15).
 local GVARS = {
-  { idx = 0, label = "STR", sub = "D/R" },
-  { idx = 1, label = "THR", sub = "FWD" },
-  { idx = 2, label = "BRK", sub = "" },
+  { idx = 0, label = "STR" },
+  { idx = 7, label = "FEEL", fm = 0, max = 15, blink0 = false },
+  { idx = 2, label = "BRK" },
 }
 -- out = output index (0 = CH1). Shown is the real channel output after
 -- end points and center (getOutputValue), not the mixer value ("ch1"
@@ -265,7 +268,8 @@ end
 -- val = nil shows "--". With 4 tiles (31 px) there is no room for a % sign.
 -- Values longer than 4 characters (e.g. -1024) do not fit in MIDSIZE and
 -- are drawn small.
-local function drawTile(x, y, w, h, label, val, blink)
+local function drawTile(x, y, w, h, label, val, blink, max)
+  max = max or 100
   local cx = x + math.floor(w / 2)
   lcd.drawRectangle(x, y, w, h)
   lcd.drawFilledRectangle(x, y, w, 8)
@@ -275,8 +279,8 @@ local function drawTile(x, y, w, h, label, val, blink)
   if #txt > 4 then flags, ty = SMLSIZE, y + 13 end
   if blink then flags = flags + BLINK end
   lcd.drawText(cx, ty, txt, flags + CENTER)
-  -- Fill bar 0..100 %
-  local len = math.floor(math.min(math.abs(val or 0), 100) * (w - 4) / 100 + 0.5)
+  -- Fill bar 0..max
+  local len = math.floor(math.min(math.abs(val or 0), max) * (w - 4) / max + 0.5)
   if len > 0 then
     lcd.drawFilledRectangle(x + 2, y + h - 3, len, 2)
   end
@@ -289,9 +293,12 @@ local function drawGvars()
   local y, h = 29, 25
   local w = math.floor((LCD_W - (n - 1)) / n)
   for i, g in ipairs(GVARS) do
-    local val = model.getGlobalVariable(g.idx, fm) or 0
-    -- 0 % blinks: steering/throttle would be dead
-    drawTile((i - 1) * (w + 1), y, w, h, g.label, val, val == 0)
+    local val = model.getGlobalVariable(g.idx, g.fm or fm) or 0
+    -- A max-limited value outside its range is a linked/unset GVAR: show 0
+    if g.max and (val < 0 or val > g.max) then val = 0 end
+    -- 0 % blinks: steering/brake would be dead
+    drawTile((i - 1) * (w + 1), y, w, h, g.label, val,
+      g.blink0 ~= false and val == 0, g.max)
   end
   -- Re-evaluate expo only every EXPO_INTERVAL (saves CPU time)
   local now = getTime()
